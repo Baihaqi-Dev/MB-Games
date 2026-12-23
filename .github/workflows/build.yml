@@ -12,18 +12,22 @@ jobs:
           git clone --depth 1 https://github.com/not-fl3/cargo-quad-apk quad
           sed -i 's|<category android:name="android.intent.category.LAUNCHER" />|&\n                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />|' quad/src/ops/build.rs
           grep -q LEANBACK_LAUNCHER quad/src/ops/build.rs
+          # SDK 36 diambil dari runner GitHub, lalu dipasang ke dalam container
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null || true
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/aapt"
           cat > ci.sh <<'EOF'
           set -e
-          SDKM=$(find /opt/android-sdk-linux -name sdkmanager -type f -path '*bin*' | grep cmdline-tools | head -1)
-          yes | "$SDKM" "platforms;android-36" "build-tools;36.0.0" > /dev/null || true
-          test -f /opt/android-sdk-linux/platforms/android-36/android.jar
           export PATH="/opt/android-sdk-linux/build-tools/36.0.0:$PATH"
           rustup toolchain install 1.86.0 --profile minimal -t armv7-linux-androideabi,aarch64-linux-android,i686-linux-android,x86_64-linux-android
           export RUSTUP_TOOLCHAIN=1.86.0
           cargo install --locked --path quad
           cargo quad-apk build --release
           EOF
-          docker run --rm -v "$PWD":/root/src -w /root/src notfl3/cargo-apk bash ci.sh
+          docker run --rm -v "$PWD":/root/src -w /root/src \
+            -v "$ANDROID_HOME/platforms/android-36":/opt/android-sdk-linux/platforms/android-36 \
+            -v "$ANDROID_HOME/build-tools/36.0.0":/opt/android-sdk-linux/build-tools/36.0.0 \
+            notfl3/cargo-apk bash ci.sh
       - uses: actions/upload-artifact@v4
         with:
           name: mb-games-tv
