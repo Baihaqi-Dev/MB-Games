@@ -1,0 +1,35 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  tv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q mb-games.zip
+      - name: Build MB Games (TV)
+        working-directory: pesta
+        run: |
+          git clone --depth 1 https://github.com/not-fl3/cargo-quad-apk quad
+          sed -i 's|<category android:name="android.intent.category.LAUNCHER" />|&\n                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />|' quad/src/ops/build.rs
+          grep -q LEANBACK_LAUNCHER quad/src/ops/build.rs
+          docker run --rm -v "$PWD":/root/src -w /root/src notfl3/cargo-apk bash -c "cargo install --locked --path quad && cargo quad-apk build --release"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mb-games-tv
+          path: pesta/target/android-artifacts/release/apk/*.apk
+          if-no-files-found: error
+  controller:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q mb-games.zip
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.7" }
+      - run: gradle -p pesta/controller assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mb-controller
+          path: pesta/controller/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
