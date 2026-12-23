@@ -12,7 +12,7 @@ jobs:
           git clone --depth 1 https://github.com/not-fl3/cargo-quad-apk quad
           sed -i 's|<category android:name="android.intent.category.LAUNCHER" />|&\n                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />|' quad/src/ops/build.rs
           grep -q LEANBACK_LAUNCHER quad/src/ops/build.rs
-          docker run --rm -v "$PWD":/root/src -w /root/src notfl3/cargo-apk bash -c "cargo install --locked --path quad && cargo quad-apk build --release"
+          docker run --rm -v "$PWD":/root/src -w /root/src notfl3/cargo-apk bash -c "rustup toolchain install 1.86.0 --profile minimal -t armv7-linux-androideabi,aarch64-linux-android,i686-linux-android,x86_64-linux-android && export RUSTUP_TOOLCHAIN=1.86.0 && cargo install --locked --path quad && cargo quad-apk build --release"
       - uses: actions/upload-artifact@v4
         with:
           name: mb-games-tv
