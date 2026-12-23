@@ -18,7 +18,9 @@ jobs:
           test -x "$ANDROID_HOME/build-tools/36.0.0/aapt"
           cat > ci.sh <<'EOF'
           set -e
-          export PATH="/opt/android-sdk-linux/build-tools/36.0.0:$PATH"
+          export JAVA_HOME=/opt/jdk17
+          export PATH="$JAVA_HOME/bin:/opt/android-sdk-linux/build-tools/36.0.0:$PATH"
+          java -version
           rustup toolchain install 1.90.0 --profile minimal -t armv7-linux-androideabi,aarch64-linux-android,i686-linux-android,x86_64-linux-android
           export RUSTUP_TOOLCHAIN=1.90.0
           cargo install --locked --path quad
@@ -27,6 +29,7 @@ jobs:
           docker run --rm -v "$PWD":/root/src -w /root/src \
             -v "$ANDROID_HOME/platforms/android-36":/opt/android-sdk-linux/platforms/android-36 \
             -v "$ANDROID_HOME/build-tools/36.0.0":/opt/android-sdk-linux/build-tools/36.0.0 \
+            -v "$JAVA_HOME_17_X64":/opt/jdk17 \
             notfl3/cargo-apk bash ci.sh
       - uses: actions/upload-artifact@v4
         with:
