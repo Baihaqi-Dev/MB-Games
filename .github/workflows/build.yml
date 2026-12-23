@@ -19,8 +19,8 @@ jobs:
           cat > ci.sh <<'EOF'
           set -e
           export PATH="/opt/android-sdk-linux/build-tools/36.0.0:$PATH"
-          rustup toolchain install 1.86.0 --profile minimal -t armv7-linux-androideabi,aarch64-linux-android,i686-linux-android,x86_64-linux-android
-          export RUSTUP_TOOLCHAIN=1.86.0
+          rustup toolchain install 1.90.0 --profile minimal -t armv7-linux-androideabi,aarch64-linux-android,i686-linux-android,x86_64-linux-android
+          export RUSTUP_TOOLCHAIN=1.90.0
           cargo install --locked --path quad
           cargo quad-apk build --release
           EOF
