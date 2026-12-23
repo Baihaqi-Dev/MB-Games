@@ -1,43 +1,6 @@
 name: build
 on: [push, workflow_dispatch]
 jobs:
-  tv:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: unzip -q mb-games.zip
-      - name: Build MB Games (TV)
-        working-directory: pesta
-        run: |
-          git clone --depth 1 https://github.com/not-fl3/cargo-quad-apk quad
-          sed -i 's|<category android:name="android.intent.category.LAUNCHER" />|&\n                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />|' quad/src/ops/build.rs
-          grep -q LEANBACK_LAUNCHER quad/src/ops/build.rs
-          # SDK 36 diambil dari runner GitHub, lalu dipasang ke dalam container
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null || true
-          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
-          test -x "$ANDROID_HOME/build-tools/36.0.0/aapt"
-          cat > ci.sh <<'EOF'
-          set -e
-          export JAVA_HOME=/opt/jdk17
-          export PATH="$JAVA_HOME/bin:/opt/android-sdk-linux/build-tools/36.0.0:$PATH"
-          java -version
-          command -v zip || { apt-get update && apt-get install -y zip; } || pacman -Sy --noconfirm zip
-          command -v zip
-          rustup toolchain install 1.90.0 --profile minimal -t armv7-linux-androideabi,aarch64-linux-android,i686-linux-android,x86_64-linux-android
-          export RUSTUP_TOOLCHAIN=1.90.0
-          cargo install --locked --path quad
-          cargo quad-apk build --release
-          EOF
-          docker run --rm -v "$PWD":/root/src -w /root/src \
-            -v "$ANDROID_HOME/platforms/android-36":/opt/android-sdk-linux/platforms/android-36 \
-            -v "$ANDROID_HOME/build-tools/36.0.0":/opt/android-sdk-linux/build-tools/36.0.0 \
-            -v "$JAVA_HOME_17_X64":/opt/jdk17 \
-            notfl3/cargo-apk bash ci.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mb-games-tv
-          path: pesta/target/android-artifacts/release/apk/*.apk
-          if-no-files-found: error
   controller:
     runs-on: ubuntu-latest
     steps:
@@ -52,4 +15,37 @@ jobs:
         with:
           name: mb-controller
           path: pesta/controller/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+  tv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q mb-games.zip
+      - name: Build MB Games (TV)
+        working-directory: pesta
+        run: |
+          git clone --depth 1 https://github.com/not-fl3/cargo-quad-apk quad
+          sed -i 's|<category android:name="android.intent.category.LAUNCHER" />|&\n                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />|' quad/src/ops/build.rs
+          grep -q LEANBACK_LAUNCHER quad/src/ops/build.rs
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null || true
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
+          cat > ci.sh <<'EOF'
+          set -e
+          export JAVA_HOME=/opt/jdk17
+          export PATH="$JAVA_HOME/bin:/opt/android-sdk-linux/build-tools/36.0.0:$PATH"
+          command -v zip || { apt-get update && apt-get install -y zip; } || pacman -Sy --noconfirm zip
+          rustup toolchain install 1.90.0 --profile minimal -t armv7-linux-androideabi,aarch64-linux-android
+          export RUSTUP_TOOLCHAIN=1.90.0
+          cargo install --locked --path quad
+          cargo quad-apk build --release
+          EOF
+          docker run --rm -v "$PWD":/root/src -w /root/src \
+            -v "$ANDROID_HOME/platforms/android-36":/opt/android-sdk-linux/platforms/android-36 \
+            -v "$ANDROID_HOME/build-tools/36.0.0":/opt/android-sdk-linux/build-tools/36.0.0 \
+            -v "$JAVA_HOME_17_X64":/opt/jdk17 \
+            notfl3/cargo-apk bash ci.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mb-games-tv
+          path: pesta/target/android-artifacts/release/apk/*.apk
           if-no-files-found: error
